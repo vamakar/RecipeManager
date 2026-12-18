@@ -248,6 +248,34 @@ public class RecipeTests
     }
 
     [Fact]
+    public void ReorderIngredients_AppliesNewOrder()
+    {
+        var recipe = CreateValidRecipe();
+        var salt = Ingredient.Create("Соль");
+        var water = Ingredient.Create("Вода");
+        recipe.AddIngredient(salt, 5, Unit.Gram);
+        recipe.AddIngredient(water, 1, Unit.Liter);
+
+        recipe.ReorderIngredients([water, salt]);
+
+        recipe.Ingredients.Select(item => item.Ingredient.Name).Should().Equal("Вода", "Соль");
+        recipe.Ingredients.Select(item => item.Order).Should().Equal(0, 1);
+    }
+
+    [Fact]
+    public void ReorderIngredients_Throws_WhenListIsIncomplete()
+    {
+        var recipe = CreateValidRecipe();
+        var salt = Ingredient.Create("Соль");
+        recipe.AddIngredient(salt, 5, Unit.Gram);
+        recipe.AddIngredient(Ingredient.Create("Вода"), 1, Unit.Liter);
+
+        var act = () => recipe.ReorderIngredients([salt]);
+
+        act.Should().Throw<DomainException>();
+    }
+
+    [Fact]
     public void AddCategory_AddsCategoryOnce()
     {
         var recipe = CreateValidRecipe();

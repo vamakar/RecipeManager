@@ -7,8 +7,8 @@
 | Этап | Что входит | Статус |
 |---|---|---|
 | 0 | Каркас решения, конфигурация, `docker-compose.yml` | ✅ готово |
-| 1 | Domain: сущности, инварианты, юнит-тесты | ✅ готово (47 тестов) |
-| 2 | Application: интерфейсы, DTO, сервисы, валидация | ⬜ далее |
+| 1 | Domain: сущности, инварианты, юнит-тесты | ✅ готово (49 тестов) |
+| 2 | Application: интерфейсы, DTO, сервисы, валидация | ✅ готово (39 тестов) |
 | 3 | Infrastructure: `DbContext`, Fluent API, миграции, репозитории | ⬜ |
 | 4 | API: контроллеры, middleware, OpenAPI | ⬜ |
 | 5 | Функциональность: фильтры, поиск, пересчёт порций | ⬜ |
@@ -43,9 +43,20 @@ docker compose up -d --wait
 # 2. Сборка
 dotnet build
 
-# 3. Тесты
+# 3. Тесты (xUnit v3 — каждый тестовый проект запускается как приложение)
 dotnet run --project tests/RecipeManager.Domain.Tests
+dotnet run --project tests/RecipeManager.Application.Tests
 ```
+
+## Слой Application
+
+- **Репозитории** (`Abstractions/Repositories.cs`): узкие интерфейсы `IRecipeRepository`, `IIngredientRepository`, `ICategoryRepository` + `IUnitOfWork`.
+- **DTO** (`Dtos/`): запросы и ответы use-cases; сущности домена наружу не выходят.
+- **Сервисы** (`Services/`): `RecipeService`, `IngredientService`, `CategoryService`.
+- **Валидация**: FluentValidation (формат входных данных) + инварианты сущностей Domain.
+- **Ошибки**: `NotFoundException` → 404, `ConflictException` → 409, `ValidationException` → 400, `DomainException` → 400 (маппинг сделает middleware в API).
+- **Время**: `TimeProvider` внедряется в `RecipeService`, в тестах — `FakeTimeProvider`.
+- **DI**: `services.AddApplication()`.
 
 PostgreSQL доступен на `localhost:5433`, база `recipemanager`, пользователь `recipemanager`.
 

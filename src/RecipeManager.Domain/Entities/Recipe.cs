@@ -127,6 +127,38 @@ public sealed class Recipe
         Touch(updatedAt);
     }
 
+    /// <summary>
+    /// Расставляет ингредиенты в заданном порядке. Список должен содержать
+    /// ровно те ингредиенты, что уже есть в рецепте.
+    /// </summary>
+    public void ReorderIngredients(IReadOnlyList<Ingredient> orderedIngredients)
+    {
+        ArgumentNullException.ThrowIfNull(orderedIngredients);
+
+        if (orderedIngredients.Count != _ingredients.Count)
+        {
+            throw new DomainException("Список для сортировки должен содержать все ингредиенты рецепта.");
+        }
+
+        var sorted = new List<RecipeIngredient>(orderedIngredients.Count);
+        foreach (var ingredient in orderedIngredients)
+        {
+            var item = FindIngredient(ingredient)
+                ?? throw new DomainException($"Ингредиент «{ingredient.Name}» отсутствует в рецепте.");
+
+            if (sorted.Contains(item))
+            {
+                throw new DomainException($"Ингредиент «{ingredient.Name}» указан в списке дважды.");
+            }
+
+            sorted.Add(item);
+        }
+
+        _ingredients.Clear();
+        _ingredients.AddRange(sorted);
+        ReindexIngredients();
+    }
+
     public void AddCategory(Category category, DateTimeOffset? updatedAt = null)
     {
         ArgumentNullException.ThrowIfNull(category);
