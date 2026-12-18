@@ -1,0 +1,28 @@
+name: recipemanager
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: recipemanager-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: recipemanager
+      POSTGRES_USER: recipemanager
+      POSTGRES_PASSWORD: recipe_dev_pwd
+      # Единый часовой пояс и локаль, чтобы поведение не зависело от хоста
+      TZ: UTC
+      LANG: C.UTF-8
+    ports:
+      # 5433, чтобы не конфликтовать с локально установленным PostgreSQL
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recipemanager -d recipemanager"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  pgdata:

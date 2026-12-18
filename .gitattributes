@@ -1,0 +1,15 @@
+# Нормализация переводов строк: в репозитории LF, на Windows — по настройке клиента
+* text=auto
+
+*.cs    text
+*.csproj text
+*.props  text
+*.targets text
+*.sln    text
+*.json   text
+*.yml    text
+*.yaml   text
+*.md     text
+
+*.ps1   text eol=crlf
+*.sh    text eol=lf
