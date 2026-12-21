@@ -10,7 +10,7 @@
 | 1 | Domain: сущности, инварианты, юнит-тесты | ✅ готово (49 тестов) |
 | 2 | Application: интерфейсы, DTO, сервисы, валидация | ✅ готово (39 тестов) |
 | 3 | Infrastructure: `DbContext`, Fluent API, миграции, репозитории | ✅ готово (14 интеграционных тестов) |
-| 4 | API: контроллеры, middleware, OpenAPI | ⬜ |
+| 4 | API: контроллеры, middleware, OpenAPI | ✅ готово (15 тестов) |
 | 5 | Функциональность: фильтры, поиск, пересчёт порций | ⬜ |
 | 6 | Аутентификация, логирование, Docker-образ, CI | ⬜ |
 
@@ -51,6 +51,11 @@ dotnet ef database update --project src/RecipeManager.Infrastructure --startup-p
 dotnet run --project tests/RecipeManager.Domain.Tests
 dotnet run --project tests/RecipeManager.Application.Tests
 dotnet run --project tests/RecipeManager.Infrastructure.Tests   # интеграционные, требуют Docker
+dotnet run --project tests/RecipeManager.API.Tests              # через WebApplicationFactory
+
+# 5. Запуск API
+dotnet run --project src/RecipeManager.API
+# OpenAPI-документ: http://localhost:5285/openapi/v1.json
 ```
 
 ## Слой Application
@@ -75,6 +80,15 @@ dotnet run --project tests/RecipeManager.Infrastructure.Tests   # интегра
 Строка подключения по умолчанию: `Host=localhost;Port=5433;Database=recipemanager;Username=recipemanager;Password=recipe_dev_pwd`.
 
 PostgreSQL доступен на `localhost:5433`, база `recipemanager`, пользователь `recipemanager`.
+
+## Слой API
+
+- **Контроллеры** (`Controllers/`) — `RecipesController`, `IngredientsController`, `CategoriesController` (CRUD + поиск рецептов).
+- **Обработчик ошибок** (`ExceptionHandling/`) — `GlobalExceptionHandler` на `IExceptionHandler` возвращает `ProblemDetails`:
+  `NotFound` → 404, `Conflict` → 409, `Validation` → 400 (с ошибками по полям), `DomainException` → 400.
+- **Сериализация** — enum `Unit` в JSON как строка (`JsonStringEnumConverter`).
+- **OpenAPI** — встроенный `AddOpenApi()`/`MapOpenApi()` (`/openapi/v1.json` в Development).
+- **Точка входа** — `Program.cs`: `AddApplication()` + `AddInfrastructure(configuration)`, `public partial class Program` для тестов.
 
 ## Решения по модели данных
 
@@ -102,7 +116,7 @@ src/
   RecipeManager.Domain/          сущности, инварианты, Unit, DomainException
   RecipeManager.Application/     DTO, сервисы, валидаторы
   RecipeManager.Infrastructure/  DbContext, конфигурации, миграции, репозитории
-  RecipeManager.API/             (этап 4)
+  RecipeManager.API/             контроллеры, обработчик ошибок, Program.cs
 tests/
   RecipeManager.Domain.Tests/
   RecipeManager.Application.Tests/
