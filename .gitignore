@@ -17,6 +17,7 @@ TestResults/
 ## Локальные служебные папки dotnet (создаются при сборке в изолированном окружении)
 .dotnet-home/
 .packages/
+.tmp/
 
 ## Docker / БД
 *.local.env

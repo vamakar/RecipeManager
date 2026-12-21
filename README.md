@@ -9,7 +9,7 @@
 | 0 | Каркас решения, конфигурация, `docker-compose.yml` | ✅ готово |
 | 1 | Domain: сущности, инварианты, юнит-тесты | ✅ готово (49 тестов) |
 | 2 | Application: интерфейсы, DTO, сервисы, валидация | ✅ готово (39 тестов) |
-| 3 | Infrastructure: `DbContext`, Fluent API, миграции, репозитории | ⬜ |
+| 3 | Infrastructure: `DbContext`, Fluent API, миграции, репозитории | ✅ готово (14 интеграционных тестов) |
 | 4 | API: контроллеры, middleware, OpenAPI | ⬜ |
 | 5 | Функциональность: фильтры, поиск, пересчёт порций | ⬜ |
 | 6 | Аутентификация, логирование, Docker-образ, CI | ⬜ |
@@ -43,9 +43,14 @@ docker compose up -d --wait
 # 2. Сборка
 dotnet build
 
-# 3. Тесты (xUnit v3 — каждый тестовый проект запускается как приложение)
+# 3. Миграции (к dev-базе)
+dotnet tool install --global dotnet-ef --version 9.0.1
+dotnet ef database update --project src/RecipeManager.Infrastructure --startup-project src/RecipeManager.Infrastructure
+
+# 4. Тесты (xUnit v3 — каждый тестовый проект запускается как приложение)
 dotnet run --project tests/RecipeManager.Domain.Tests
 dotnet run --project tests/RecipeManager.Application.Tests
+dotnet run --project tests/RecipeManager.Infrastructure.Tests   # интеграционные, требуют Docker
 ```
 
 ## Слой Application
@@ -57,6 +62,17 @@ dotnet run --project tests/RecipeManager.Application.Tests
 - **Ошибки**: `NotFoundException` → 404, `ConflictException` → 409, `ValidationException` → 400, `DomainException` → 400 (маппинг сделает middleware в API).
 - **Время**: `TimeProvider` внедряется в `RecipeService`, в тестах — `FakeTimeProvider`.
 - **DI**: `services.AddApplication()`.
+
+## Слой Infrastructure
+
+- **`RecipeDbContext`** (`Data/`) — DbSet'ы и `ApplyConfigurationsFromAssembly`.
+- **Конфигурации** (`Configurations/`) — Fluent API: длины строк, `numeric(10,3)`, `enum → varchar`, CHECK-ограничения, уникальные индексы по `NormalizedName`, каскады.
+- **Репозитории** (`Repositories/`) — `RecipeRepository`, `IngredientRepository`, `CategoryRepository`, `UnitOfWork`.
+- **`RecipeDbContextFactory`** (`Data/`) — для дизайн-тайма: строка подключения из `RECIPEMANAGER_CONNECTION`, иначе `localhost:5433`.
+- **Миграции** (`Migrations/`) — `InitialCreate`.
+- **DI**: `services.AddInfrastructure(configuration)` (строка `ConnectionStrings:RecipeManager`).
+
+Строка подключения по умолчанию: `Host=localhost;Port=5433;Database=recipemanager;Username=recipemanager;Password=recipe_dev_pwd`.
 
 PostgreSQL доступен на `localhost:5433`, база `recipemanager`, пользователь `recipemanager`.
 
@@ -76,15 +92,16 @@ PostgreSQL доступен на `localhost:5433`, база `recipemanager`, п�
 
 - **xUnit v3** — проект тестов запускается как обычный процесс (`dotnet run`), без `vstest`
 - **FluentAssertions 7.2** (Apache 2.0)
-- Планируется: **NSubstitute** для Application, **Testcontainers.PostgreSql** для Infrastructure
+- **NSubstitute** — моки для слоя Application
+- **Testcontainers.PostgreSql 4.17** — интеграционные тесты Infrastructure (поднимают PostgreSQL в Docker)
 
 ## Структура
 
 ```
 src/
   RecipeManager.Domain/          сущности, инварианты, Unit, DomainException
-  RecipeManager.Application/     (этап 2)
-  RecipeManager.Infrastructure/  (этап 3)
+  RecipeManager.Application/     DTO, сервисы, валидаторы
+  RecipeManager.Infrastructure/  DbContext, конфигурации, миграции, репозитории
   RecipeManager.API/             (этап 4)
 tests/
   RecipeManager.Domain.Tests/

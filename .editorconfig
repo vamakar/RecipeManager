@@ -20,3 +20,11 @@ csharp_style_namespace_declarations = file_scoped:suggestion
 dotnet_diagnostic.CA1707.severity = none
 # Тесты вызывают сервисы с моками; токен отмены тестового хоста там не нужен
 dotnet_diagnostic.xUnit1051.severity = none
+# Имена xunit-фикстур заканчиваются на "Collection" по соглашению фреймворка
+dotnet_diagnostic.CA1711.severity = none
+# Базовый класс тестов без финализатора — предупреждение не применимо
+dotnet_diagnostic.CA1816.severity = none
+
+# Сгенерированные миграции EF Core
+[src/**/Migrations/*.cs]
+dotnet_diagnostic.CA1861.severity = none
